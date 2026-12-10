@@ -1,0 +1,19 @@
+name: Update Rulesets on Runner
+on:
+  push:
+    branches: [ "main" ]
+    paths: ["**.yar", "**.yara"]
+  workflow_dispatch:
+
+jobs:
+  auto-update:
+    name: Auto Update
+    runs-on: self-hosted
+    steps:
+      - name: Apply modified or new YARA rules to Runner
+        run: |
+          cd /home/kali/dac_yara
+          git fetch origin main
+          git reset --hard origin/main
+          git log -1 --oneline
+          ls -l rules/
