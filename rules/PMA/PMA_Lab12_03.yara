@@ -1,6 +1,6 @@
 rule PMA_Lab12_03 : PMA Chapter_12 {
     meta: 
-        author = "Nguyen Duc Tin"
+        author = "NDT"
         description = "Rule phát hiện sample Lab12-03.exe. Malware là một keylogger, sử dụng SetWindowsHookExA với tham số WH_KEYBOARD_LL"
         date = "20/11/2026"
         sample = "9b683d2fda7ca7adcc043e4412271009a0e115ca55f9a718c385a3f46b57ae6b"
