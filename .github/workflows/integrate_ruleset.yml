@@ -16,4 +16,4 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
           git log -1 --oneline
-          ls -l rules/
+          ls -lR rules/
