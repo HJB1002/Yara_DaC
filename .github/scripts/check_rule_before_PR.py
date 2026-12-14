@@ -5,11 +5,14 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 RULES_DIR = Path("rules")
 DATE_FIELDS = ("created", "date", "modified")
-REQUIRED_FIELDS = ("description", "severity")
+REQUIRED_FIELDS = ("description",)
+SEVERITIES = ("low", "medium", "high", "critical")
+DATE_FORMAT = re.compile(r"[0-9]{2}/[0-9]{2}/[0-9]{4}")
 
 TOKEN = re.compile(r'(?s:/\*.*?\*/)|//[^\n]*|"(?:\\.|[^"\\\n])*"|/(?:\\.|[^/\\\n])+/')
 RULE = re.compile(r"(?<![\w$#@!.])rule\s+([A-Za-z_]\w*)")
@@ -23,7 +26,7 @@ errors = []  # (file, dòng, loại, nội dung)
 
 
 def mask(match):
-    """Che comment, chuỗi, regex nhưng giữ nguyên số dòng."""
+    """Che comment, chuỗi, regex nhưng giữ nguyên độ dài và số dòng."""
     token = match[0]
     if token.startswith(("//", "/*")):
         return re.sub(r"[^\n]", " ", token)
@@ -32,7 +35,8 @@ def mask(match):
 
 def parse_rules(path):
     """Đọc rule từ văn bản, nên vẫn chạy được khi file lỗi cú pháp."""
-    text = TOKEN.sub(mask, path.read_text(encoding="utf-8", errors="replace"))
+    original = path.read_text(encoding="utf-8", errors="replace")
+    text = TOKEN.sub(mask, original)  # cùng độ dài với original, dùng để định vị
 
     def line_at(position):
         return text.count("\n", 0, position) + 1
@@ -45,7 +49,10 @@ def parse_rules(path):
         meta = META.search(text, header.end(), end)
         if meta:
             for field in FIELD.finditer(text, meta.start(1), meta.end(1)):
-                fields[field[1]] = (field[2].strip('"').strip(), line_at(field.start()))
+                value = original[field.start(2):field.end(2)]  # giá trị thật
+                if value.startswith('"'):
+                    value = value[1:-1]
+                fields[field[1]] = (value, line_at(field.start()))
         rules.append((header[1], line_at(header.start(1)), fields))
     return rules
 
@@ -55,17 +62,34 @@ def check_metadata(path, rules):
         def report(message, at=line):
             errors.append((path, at, "Metadata", f"Rule '{name}': {message}"))
 
-        dates = [f for f in DATE_FIELDS if f in fields]
-        if not dates:
-            report("thiếu trường ngày (cần một trong: created, date, modified)")
-        elif not any(fields[f][0] for f in dates):
-            report(f"trường {', '.join(dates)} đang để trống", fields[dates[0]][1])
-
         for required in REQUIRED_FIELDS:
             if required not in fields:
                 report(f"thiếu trường {required}")
-            elif not fields[required][0]:
+            elif not fields[required][0].strip():
                 report(f"trường {required} đang để trống", fields[required][1])
+
+        dates = [f for f in DATE_FIELDS if f in fields]
+        if not dates:
+            report("thiếu trường ngày (cần ít nhất một trong: created, date, modified)")
+        for field in dates:
+            value, at = fields[field]
+            if not value.strip():
+                report(f"trường {field} đang để trống", at)
+            elif not DATE_FORMAT.fullmatch(value):
+                report(f"trường {field} = '{value}' sai định dạng, cần DD/MM/YYYY", at)
+            else:
+                try:
+                    datetime.strptime(value, "%d/%m/%Y")
+                except ValueError:
+                    report(f"trường {field} = '{value}' không phải ngày có thật", at)
+
+        if "severity" in fields:  # không bắt buộc, nhưng nếu có thì phải đúng thang đo
+            value, at = fields["severity"]
+            scale = ", ".join(SEVERITIES)
+            if not value.strip():
+                report(f"trường severity đang để trống (chỉ nhận: {scale})", at)
+            elif value not in SEVERITIES:
+                report(f"trường severity = '{value}' không hợp lệ (chỉ nhận: {scale})", at)
 
 
 def check_duplicates(parsed, targets):

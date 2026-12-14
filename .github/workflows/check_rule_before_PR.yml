@@ -21,4 +21,4 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y yara
 
       - name: Kiểm tra rule thay đổi
-        run: python3 .github/scripts/check_rules.py
+        run: python3 .github/scripts/check_rule_before_PR.py
