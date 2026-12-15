@@ -51,5 +51,3 @@ jobs:
           --endpoints="$SCAN_ENDPOINTS"
           --ruleset="$SCAN_RULESET"
           --locations="$SCAN_LOCATIONS"
-
-đổi workflow này thành chạy mỗi lúc 3h chiều mỗi ngày
