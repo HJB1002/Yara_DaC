@@ -1,0 +1,55 @@
+# .github/workflows/yara-scan.yml
+# Workflow này CHỈ kích hoạt runner trên Kali. Toàn bộ logic, cấu hình, khóa SSH và log nằm trên runner.
+name: YARA auto scan
+
+on:
+  schedule:
+    # 02:17 mỗi ngày theo giờ Việt Nam (tránh đầu giờ vì GitHub hay trễ/bỏ lịch lúc tải cao)
+    - cron: "0 15 * * *"
+      timezone: "Asia/Ho_Chi_Minh"
+  workflow_dispatch:
+    inputs:
+      endpoints:
+        description: "Endpoint cần quét: all hoặc tên cách nhau bằng dấu phẩy (khai báo trong endpoints.yml)"
+        type: string
+        required: false
+        default: "all"
+      ruleset:
+        description: "Tên ruleset (khai báo trong rulesets.yml)"
+        type: string
+        required: false
+        default: "all"
+      locations:
+        description: "Tên profile vị trí quét (khai báo trong locations.yml)"
+        type: string
+        required: false
+        default: "default"
+
+# Job không cần gọi API của GitHub và không checkout mã nguồn.
+permissions: {}
+
+# Không cho hai lần quét chạy chồng nhau; lần sau xếp hàng chờ.
+concurrency:
+  group: yara-auto-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Quét YARA
+    runs-on: [self-hosted, yara-scanner]
+    timeout-minutes: 120
+    steps:
+      - name: Chạy script quét trên Kali
+        # Giá trị nhập đi qua biến môi trường (không nhúng thẳng vào lệnh) để tránh command injection.
+        # Khi chạy theo lịch, 'inputs' trống nên dùng giá trị mặc định: quét tất cả.
+        env:
+          SCAN_ENDPOINTS: ${{ inputs.endpoints || 'all' }}
+          SCAN_RULESET: ${{ inputs.ruleset || 'all' }}
+          SCAN_LOCATIONS: ${{ inputs.locations || 'default' }}
+        run: >-
+          /usr/bin/python3 /opt/yara-auto-scan/scripts/scan.py
+          --endpoints="$SCAN_ENDPOINTS"
+          --ruleset="$SCAN_RULESET"
+          --locations="$SCAN_LOCATIONS"
+
+đổi workflow này thành chạy mỗi lúc 3h chiều mỗi ngày
