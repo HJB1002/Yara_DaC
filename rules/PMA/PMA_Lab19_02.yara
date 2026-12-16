@@ -1,7 +1,7 @@
 rule PMA_Lab19_02 : PMA Chapter_19 {
     meta:
         author = "Nguyen Duc Tin"
-        description = "Detect Lab19-02.exe"
+        description = "Đây là một loader, thực hiện inject shellcode vào trong trình duyệt mặc định của hệ thống để tạo phiên reverse shell."
         date = "20/11/2026"
         sample = "3ba837e827a5a20cf51ec82972b5e5fe028708932bfe1e58fd1224ef2fe5bb75"
 
