@@ -1,26 +1,25 @@
 # .github/workflows/yara-scan.yml
-# Workflow này CHỈ kích hoạt runner trên Kali. Toàn bộ logic, cấu hình, khóa SSH và log nằm trên runner.
+# Workflow chỉ kích hoạt runner trên Kali. Toàn bộ logic, cấu hình, khóa SSH và log nằm trên runner.
 name: YARA auto scan
 
 on:
   schedule:
-    # 02:17 mỗi ngày theo giờ Việt Nam (tránh đầu giờ vì GitHub hay trễ/bỏ lịch lúc tải cao)
     - cron: "0 15 * * *"
       timezone: "Asia/Ho_Chi_Minh"
   workflow_dispatch:
     inputs:
       endpoints:
-        description: "Endpoint cần quét: all hoặc tên cách nhau bằng dấu phẩy (khai báo trong endpoints.yml)"
+        description: "Endpoint cần quét: all hoặc tên cách nhau bằng dấu phẩy."
         type: string
         required: false
         default: "all"
       ruleset:
-        description: "Tên ruleset (khai báo trong rulesets.yml)"
+        description: "Tên ruleset"
         type: string
         required: false
         default: "all"
       locations:
-        description: "Tên profile vị trí quét (khai báo trong locations.yml)"
+        description: "Profile vị trí quét, nhiều profile cách nhau bằng dấu phẩy."
         type: string
         required: false
         default: "default"
