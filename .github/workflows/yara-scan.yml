@@ -4,7 +4,7 @@ name: YARA auto scan
 
 on:
   schedule:
-    - cron: "0 15 * * *"
+    - cron: "45 8 * * *"
       timezone: "Asia/Ho_Chi_Minh"
   workflow_dispatch:
     inputs:
