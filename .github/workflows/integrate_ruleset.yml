@@ -2,7 +2,7 @@ name: Update Rulesets on Runner
 on:
   push:
     branches: [ "main" ]
-    paths: ["**.yar", "**.yara"]
+    paths: ["rules/**"]
   workflow_dispatch:
 
 jobs:
