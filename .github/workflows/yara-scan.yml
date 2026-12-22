@@ -1,5 +1,5 @@
 # .github/workflows/yara-scan.yml
-# Workflow chỉ kích hoạt runner trên Kali. Toàn bộ logic, cấu hình, khóa SSH và log nằm trên runner.
+# Workflow chỉ kích hoạt runner. Toàn bộ logic, cấu hình, khóa SSH và log nằm trên runner.
 name: YARA auto scan
 
 on:
@@ -40,7 +40,6 @@ jobs:
     steps:
       - name: Chạy script quét trên Kali
         # Giá trị nhập đi qua biến môi trường (không nhúng thẳng vào lệnh) để tránh command injection.
-        # Khi chạy theo lịch, 'inputs' trống nên dùng giá trị mặc định: quét tất cả.
         env:
           SCAN_ENDPOINTS: ${{ inputs.endpoints || 'all' }}
           SCAN_RULESET: ${{ inputs.ruleset || 'all' }}
@@ -50,3 +49,23 @@ jobs:
           --endpoints="$SCAN_ENDPOINTS"
           --ruleset="$SCAN_RULESET"
           --locations="$SCAN_LOCATIONS"
+
+      - name: In log kết quả quét
+        # Chạy cả khi bước quét lỗi hoặc bị hủy, để xem được phần kết quả đã ghi.
+        if: ${{ always() }}
+        run: |
+          # Chỉ lấy log có đúng run ID này, tránh in nhầm log của lần quét trước.
+          log_file=$(grep -lF -- "(run ${GITHUB_RUN_ID})" /opt/yara-auto-scan/scan-log/*.log 2>/dev/null \
+            | xargs -r ls -t | head -n 1)
+
+          if [ -z "$log_file" ]; then
+            echo "::warning::Không tìm thấy log của lần chạy này (xem lỗi ở bước quét)."
+            exit 0
+          fi
+
+          echo "File log: $(basename "$log_file")"
+
+          token=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::${token}"
+          cat -- "$log_file"
+          echo "::${token}::"
